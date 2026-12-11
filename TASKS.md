@@ -4,7 +4,7 @@ Tick a box (`[x]`) when the work is merged into `develop`. Names go in the table
 
 | Role | Person | Branches |
 |---|---|---|
-| **A: Backend / Core** | _name_ | `feature/db-executor`, `feature/engine`, `feature/api` |
+| **A ilham elgharbi : Backend / Core** | _name_ | `feature/db-executor`, `feature/engine`, `feature/api` |
 | **B: LLM / Evaluation** | _name_ | `feature/llm-client`, `feature/prompts`, `feature/evaluation` |
 | **C: UI / DevOps / Docs** | _name_ | `feature/ui`, `feature/docker`, `feature/docs` |
 
