@@ -1,0 +1,8 @@
+[project]
+name = "querymind"
+version = "0.1.0"
+description = "SQL assistant: generate, fix and explain SQL on the Chinook demo database."
+requires-python = ">=3.10"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

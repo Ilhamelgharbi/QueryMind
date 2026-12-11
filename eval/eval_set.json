@@ -1,0 +1,8 @@
+[
+  {
+    "id": 1,
+    "difficulty": "easy",
+    "question": "How many customers are from Brazil?",
+    "gold_sql": "SELECT COUNT(*) FROM Customer WHERE Country = 'Brazil';"
+  }
+]
