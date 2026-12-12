@@ -33,17 +33,15 @@ Tick a box (`[x]`) when the work is merged into `develop`. Names go in the table
 
 ## Person B: LLM and evaluation
 
-- [ ] `app/llm.py`: `complete(prompt)` with the key loaded from `.env`
-- [ ] `app/prompts.py` (B only): templates for generate, fix, explain (schema injected)
-- [ ] Prompts return clean SQL: one statement, no markdown fences
-- [ ] `eval/eval_set.json`: 30 to 50 Chinook questions (easy / medium / hard)
-- [ ] `eval/evaluate.py`: runs the set through `engine.generate`, compares result sets, prints accuracy
-- [ ] `eval/results.md`: score table by difficulty + short failure analysis
-- [ ] Improve prompts based on failures, re-run, record the new score
-- [ ] Optional: log runs in MLflow
-- [ ] Optional: LoRA notebook (create a `finetune/` folder only if you start it)
+- [ ] `training/prepare_wikisql.py`: prepare schema-aware WikiSQL train/validation examples
+- [ ] `training/train.py`: LoRA fine-tune `google/flan-t5-small` and save the adapter locally
+- [ ] `app/llm.py`: load the trained adapter for local inference without an API key
+- [ ] Use the same prompt format for training and app inference
+- [ ] Evaluate on held-out examples and the Chinook demo set; report limitations
+- [ ] Record model settings, training/validation loss, and results in the README
+- [ ] Optional: log experiments in MLflow
 
-**Done when:** `python eval/evaluate.py` prints an accuracy number and prompts return clean SQL.
+**Done when:** a fine-tuned adapter can be loaded by the app locally and evaluation results are documented.
 
 ## Person C: UI, DevOps, docs
 
