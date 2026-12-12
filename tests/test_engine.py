@@ -1,4 +1,10 @@
+from fastapi.testclient import TestClient
+
 from app import engine
+from app.models import ExplainResult, FixResult, GenerateResult
+
+client = TestClient(api.app)
+
 
 def test_generate_ok(monkeypatch):
     monkeypatch.setattr(engine.llm, "complete", lambda p: "```sql\nSELECT COUNT(*) FROM Customer;\n```")
