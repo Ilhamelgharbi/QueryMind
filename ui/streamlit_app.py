@@ -3,11 +3,12 @@
 import html
 import inspect
 import os
-import re
 
 import pandas as pd
 import requests
 import streamlit as st
+
+from ui.chat_helpers import build_api_request, is_sql_input, parse_message
 
 
 API_URL = os.getenv("API_URL", "http://127.0.0.1:8000").rstrip("/")
@@ -24,8 +25,6 @@ BUTTON_WIDTH = (
     if "width" in inspect.signature(st.button).parameters
     else {"use_container_width": True}
 )
-SQL_START = re.compile(r"^\s*(select|with)\b", re.IGNORECASE)
-
 st.set_page_config(page_title="QueryMind", page_icon="🧠", layout="wide")
 
 st.markdown(
@@ -253,54 +252,23 @@ def queue(
     }
 
 
-def parse_message(text: str) -> dict:
-    """Route natural-language requests and SQL slash commands."""
-    value = text.strip()
-    lowered = value.lower()
-    if lowered.startswith("/fix"):
-        return {
-            "text": value,
-            "intent": "fix",
-            "sql": value[4:].strip(),
-            "error": None,
-        }
-    if lowered.startswith("/explain"):
-        return {
-            "text": value,
-            "intent": "explain",
-            "sql": value[8:].strip(),
-            "error": None,
-        }
-    if SQL_START.match(value):
-        return {"text": value, "intent": "explain", "sql": value, "error": None}
-    return {"text": value, "intent": "generate", "sql": "", "error": None}
-
-
 def run_chat_action(job: dict) -> dict:
     """Send a chat action to the corresponding API route."""
     intent = job["intent"]
     try:
-        if intent == "generate":
-            result = api_post("/generate", {"question": job["text"]})
-        elif intent == "fix":
-            if not job["sql"]:
-                return {
-                    "role": "assistant",
-                    "intent": "text",
-                    "data": {"text": "Usage: `/fix SELEC * FROM Customer`"},
-                }
-            result = api_post(
-                "/fix",
-                {"sql": job["sql"], "error": job.get("error")},
+        if intent in {"fix", "explain"} and not job["sql"]:
+            usage = (
+                "Usage: `/fix SELEC * FROM Customer`"
+                if intent == "fix"
+                else "Usage: `/explain SELECT ...`"
             )
-        else:
-            if not job["sql"]:
-                return {
-                    "role": "assistant",
-                    "intent": "text",
-                    "data": {"text": "Usage: `/explain SELECT ...`"},
-                }
-            result = api_post("/explain", {"sql": job["sql"]})
+            return {
+                "role": "assistant",
+                "intent": "text",
+                "data": {"text": usage},
+            }
+        endpoint, payload = build_api_request(job)
+        result = api_post(endpoint, payload)
     except (requests.RequestException, RuntimeError) as exc:
         return {
             "role": "assistant",
@@ -373,7 +341,7 @@ def render_message(message: dict, index: int) -> None:
         with st.chat_message("user"):
             if message.get("intent") == "generate":
                 st.markdown(message["text"])
-            elif SQL_START.match(message["text"]):
+            elif is_sql_input(message["text"]):
                 st.code(message["text"], language="sql")
             else:
                 st.markdown(message["text"])
