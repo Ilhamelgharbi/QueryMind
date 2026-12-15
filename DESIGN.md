@@ -83,8 +83,9 @@ All settings (DB path, row cap, timeout, max retries, model name) live in `app/c
 
 **GET `/health`**
 ```json
-{ "status": "ok" }
+{ "status": "ok", "provider": "groq", "model": "openai/gpt-oss-20b" }
 ```
+Returns the configured LLM provider and model name for UI status display. It never returns the API key.
 
 **GET `/schema`**
 ```json

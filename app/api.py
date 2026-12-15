@@ -1,7 +1,7 @@
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from app import db, engine
+from app import config, db, engine
 from app.models import (ExplainRequest, ExplainResult, FixRequest, FixResult,
                         GenerateRequest, GenerateResult, SchemaResult)
 
@@ -15,7 +15,11 @@ async def _unhandled(request: Request, exc: Exception):
 
 @app.get("/health")
 def health() -> dict:
-    return {"status": "ok"}
+    return {
+        "status": "ok",
+        "provider": config.LLM_PROVIDER,
+        "model": config.MODEL_NAME,
+    }
 
 @app.get("/schema", response_model=SchemaResult)
 def schema() -> SchemaResult:

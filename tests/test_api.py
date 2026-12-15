@@ -10,7 +10,11 @@ def test_health():
     response = client.get("/health")
 
     assert response.status_code == 200
-    assert response.json() == {"status": "ok"}
+    assert response.json() == {
+        "status": "ok",
+        "provider": api.config.LLM_PROVIDER,
+        "model": api.config.MODEL_NAME,
+    }
 
 
 def test_schema(monkeypatch):
