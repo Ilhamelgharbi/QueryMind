@@ -79,6 +79,14 @@ The Chinook database is already included in `data/demo.db`.
 
 ---
 
+## Optional: fine-tuned local model
+
+Besides Gemini/Groq, SQL generation can use the Spider-tuned local model. Install `finetune/requirements.txt` into the same virtual environment as the API, place the adapter in `finetune/models/qwen-spider/`, set `GENERATE_PROVIDER=local` in `.env`, then choose the model in the sidebar. `/fix` and `/explain` still use the configured API provider and need an API key. CPU inference can be slow. Setup and evaluation details: [`finetune/README.md`](finetune/README.md).
+
+The standard Docker image is API-backed; it does not include local model weights or the fine-tuning dependencies.
+
+---
+
 ## Using QueryMind
 
 Everything happens in one chat. QueryMind decides what you want from what you type:
@@ -107,7 +115,7 @@ flowchart TD
     UI["Streamlit chat UI"] -->|HTTP JSON| API["FastAPI<br/>/generate /fix /explain /schema /health"]
     API --> ENG["engine.py<br/>generate · fix · explain + retry loop"]
     ENG --> PR["prompts.py<br/>templates, schema injected"]
-    ENG --> LLM["llm.py<br/>Gemini / Groq client"]
+    ENG --> LLM["llm.py<br/>Gemini / Groq / local LoRA"]
     ENG --> DB["db.py<br/>schema loader + read-only executor"]
     DB --> SQL[("SQLite<br/>Chinook")]
     EVAL["eval/evaluate.py"] --> ENG
@@ -180,7 +188,7 @@ These rules are covered by tests (`tests/test_db.py`).
 | Hard | 10/12 (83.3%) | 12/12 (100%) |
 | **Overall** | **37/40 (92.5%)** | **40/40 (100%)** |
 
-> **How to read this score honestly.** Run 2 comes from a first round of prompt improvements and from correcting one gold query (#39) after the first run, all on the same 40 questions and the same database. It shows the app works well on Chinook. It does **not** show how the model behaves on unseen schemas. Version 2 of the project measures that (see [Roadmap](#roadmap)).
+> **How to read this score honestly.** Run 2 comes from prompt improvements and correcting one gold query (#39) after the first run, all on the same 40 questions and database. It measures the API-backed model on Chinook, not unseen schemas. The separate fine-tuning evaluation below reports Spider dev results.
 
 Run it yourself:
 
@@ -188,6 +196,19 @@ Run it yourself:
 python eval/evaluate.py --delay 4.5          # --delay avoids free-tier rate limits
 python eval/evaluate.py --validate-gold      # check gold SQL only, no LLM calls
 ```
+
+### Fine-tuned local model
+
+These are execution accuracy and valid-SQL results from the saved base and LoRA evaluations:
+
+| Evaluation set | Base model | LoRA tuned |
+|---|---:|---:|
+| Spider dev execution accuracy | 7/300 (2.3%) | 152/300 (50.7%) |
+| Spider dev valid SQL | 4.0% | 72.0% |
+| Chinook execution accuracy | 0/40 (0%) | 24/40 (60%) |
+| Chinook valid SQL | 0.0% | 70.0% |
+
+The full per-question reports are in `finetune/results/base.json` and `finetune/results/tuned.json`. See [`finetune/README.md`](finetune/README.md) for the evaluation command and caveats.
 
 ---
 
@@ -210,10 +231,10 @@ All settings are in `app/config.py`; the model settings can be overridden from `
 ## Tests
 
 ```bash
-pytest
+python -m pytest
 ```
 
-Tests cover the executor (non-SELECT refusal, row cap), the engine retry loop, the API routes, the LLM client and the evaluation runner. The LLM is mocked, so tests need no API key.
+Tests cover the executor, engine, API routes, LLM routing, and fine-tuning data helpers. They do not download or load model weights. Real-model evaluation is a separate, slower command documented in [`finetune/README.md`](finetune/README.md).
 
 ---
 
@@ -224,13 +245,14 @@ QueryMind/
 ├── app/            config, models, db, prompts, llm, engine, api
 ├── ui/             streamlit_app.py (chat UI)
 ├── eval/           eval_set.json, evaluate.py, results.md
+├── finetune/       Spider preparation, LoRA training and model evaluation
 ├── data/           demo.db (Chinook)
-├── tests/          test_db, test_engine, test_api, test_llm_and_eval
+├── tests/          API, engine, database, LLM and fine-tuning helper tests
 ├── Dockerfile, docker-compose.yml, requirements.txt, .env.example
 └── DESIGN.md, TASKS.md, CONTRIBUTING.md, README.md
 ```
 
-`DESIGN.md` explains the design decisions and contracts.
+Downloaded Spider data and model weights stay local and are git-ignored; the base/tuned evaluation JSON summaries are kept for the UI and documentation. `DESIGN.md` explains the architecture and API contracts.
 
 ---
 
@@ -240,13 +262,14 @@ QueryMind/
 - **Read-only:** no `INSERT`, `UPDATE` or `DELETE`, by design.
 - Quality depends on the model and on free-tier rate limits; very ambiguous questions can produce a valid query that answers a different question.
 - The evaluation is small (40 questions) and on a single known schema; see the note above.
+- Local model inference is CPU-bound on machines without CUDA and can take several seconds per question. `/fix` and `/explain` still require an API key.
 - No authentication or multi-user support.
 
 ---
 
 ## Roadmap
 
-**v2: fine-tuning experiment.** Fine-tune a small open model with QLoRA to generate SQL, fix broken SQL and explain queries, then compare it with the same pretrained model on **unseen schemas** (Spider databases), measuring execution accuracy, syntax validity and fix success rate. The plan is in `DESIGN.md` and `TASKS.md`.
+**V2: local fine-tuning is implemented.** The project includes Spider preparation, LoRA training, base-versus-tuned evaluation, and an optional local backend for SQL generation. The local model does not handle Fix or Explain. Current implementation and follow-up work are tracked in [`TASKS.md`](TASKS.md).
 
 ---
 

@@ -6,6 +6,7 @@ from pydantic import BaseModel
 
 class GenerateRequest(BaseModel):
     question: str
+    provider: str | None = None  # "local" (fine-tuned model) | "api"; None = server default
 
 
 class FixRequest(BaseModel):
@@ -43,3 +44,12 @@ class SchemaResult(BaseModel):
 class ErrorResult(BaseModel):
     error: str
     detail: str | None = None
+
+
+class InfoResult(BaseModel):
+    generate_default: str  # "local" or "api"
+    local_available: bool  # adapter folder is present
+    api_key_configured: bool
+    api_provider: str
+    api_model: str
+    local_model: str

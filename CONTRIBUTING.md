@@ -1,73 +1,65 @@
-# Contributing to QueryMind (simplified GitFlow)
-
-We use a simplified GitFlow: three kinds of branches, nothing more.
-
-## Branches
-
-| Branch | Purpose | Branches from | Merges into |
-|---|---|---|---|
-| `main` | Final, working version only | n/a | n/a |
-| `develop` | Integration branch, always working | `main` | `main` (at the end) |
-| `feature/<name>` | One feature or task | `develop` | `develop` |
-
-### Our feature branches
-
-```
-feature/db-executor      Person A
-feature/engine           Person A
-feature/api              Person A
-feature/llm-client       Person B
-feature/prompts          Person B
-feature/evaluation       Person B
-feature/ui               Person C
-feature/docker           Person C
-feature/docs             Person C
-```
+# Contributing to QueryMind
 
 ## Workflow
 
-1. Start from an up-to-date `develop`:
-   ```bash
-   git checkout develop && git pull
-   git checkout -b feature/engine
-   ```
-2. Commit small and often.
-3. Before opening a PR, bring `develop` into your branch:
-   ```bash
-   git fetch && git merge origin/develop
-   ```
-4. Open a pull request **into `develop`**. One teammate reviews it.
-5. After merge, delete the feature branch.
+Use short-lived branches and pull requests:
 
-## Delivery
+1. Branch from the current `develop` branch using `feature/<name>` or `fix/<name>`.
+2. Keep commits focused and bring `develop` up to date before opening a PR.
+3. Merge reviewed work into `develop`; merge a tested release into `main`.
 
-When the demo works from a fresh clone on `develop`, open one pull request `develop` into `main` and tag it `v1.0`. Final README touches are done on `develop` before that PR.
+Do not commit directly to shared `main` or `develop` branches.
 
-## Rules
+## Setup
 
-- **Never push directly** to `main` or `develop`.
-- Keep feature branches short-lived (hours, not days) to avoid conflicts.
+From the repository root:
 
-## Commit messages
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+```
 
-- `feat:` new feature (`feat: add /explain endpoint`)
-- `fix:` bug fix
-- `docs:` documentation
-- `test:` tests
-- `chore:` setup, dependencies, config
+For local fine-tuning or local model inference, install the optional dependencies into the same environment used to run the API:
 
-## Code style
+```powershell
+python -m pip install -r finetune\requirements.txt
+```
 
-- Simple and readable over clever.
-- Type hints on function signatures.
-- One responsibility per file (see `DESIGN.md`, section 6).
-- No dead code, no commented-out blocks.
+The adapter weights and downloaded Spider dataset are local artifacts; they are not required for API-backed development.
 
-## Secrets
+## Validation
 
-- API keys go in `.env`, which is in `.gitignore`.
-- Commit `.env.example` with placeholder values only.
+Run the fast, model-independent suite before opening a PR:
 
-## Contracts
+```powershell
+python -m pytest
+```
 
-The API and function contracts live in `DESIGN.md` (section 5). To change one, tell the team and update `DESIGN.md` in the same PR.
+These tests should not download model weights or call a paid API. Use the evaluation commands in [finetune/README.md](finetune/README.md) for slower real-model checks. Run the Chinook API evaluation with `python eval\evaluate.py` only when an API key is configured; it makes real model requests.
+
+## Where changes belong
+
+| Area | Responsibility |
+|---|---|
+| `app/` | API, SQL execution, model routing, prompts |
+| `ui/` | Streamlit chat interface |
+| `finetune/` | Spider preparation, LoRA training and model evaluation |
+| `eval/` | App-level Chinook evaluation set and runner |
+| `tests/` | Fast automated unit and API tests |
+
+Keep actual-weight model smoke tests separate from the default unit suite because they are slow and need local model files.
+
+## Code and documentation
+
+- Prefer small changes that fit the existing module responsibility.
+- Add or update tests for behavior changes.
+- Keep setup commands and metrics in the relevant README up to date.
+- Update `DESIGN.md` when API contracts or architecture decisions change.
+- Use commit prefixes such as `feat:`, `fix:`, `test:`, `docs:` and `chore:`.
+
+## Secrets and generated files
+
+- Put credentials in `.env`; never commit it. Keep `.env.example` free of secrets.
+- Do not commit downloaded Spider data, model weights, checkpoints, or local virtual environments.
+- The baseline and tuned evaluation JSON files are kept because the UI and documentation use their published metrics.

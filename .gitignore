@@ -1,7 +1,18 @@
 .env
-__pycache__/
-*.pyc
+.env.*
+!.env.example
+
 .venv/
+venv/
+__pycache__/
+*.py[cod]
 .pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
 .ipynb_checkpoints/
-*.txt
+.streamlit/secrets.toml
+
+# Downloaded benchmark data; keep data/demo.db tracked.
+data/spider/

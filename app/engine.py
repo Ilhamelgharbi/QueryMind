@@ -1,7 +1,7 @@
 """generate / fix / explain + retry loop. (Owner: A)"""
 import re
 
-from app import db, llm, prompts
+from app import config, db, llm, prompts
 from app.config import MAX_RETRIES
 from app.models import ExplainResult, FixResult, GenerateResult
 
@@ -17,16 +17,31 @@ def _schema_text() -> str:
     return "\n".join(f"{t}({', '.join(cols)})" for t, cols in db.get_schema().items())
 
 
-def _ask_sql(prompt: str) -> str:
-    return _clean_sql(llm.complete(prompt))
+def _ask_sql(prompt: str, provider: str | None = None) -> str:
+    if provider is None:  # default path: exactly the original call
+        return _clean_sql(llm.complete(prompt))
+    return _clean_sql(llm.complete(prompt, provider=provider))
 
 
-def generate(question: str) -> GenerateResult:
+def _use_local(provider: str | None) -> bool:
+    """provider: "local" (fine-tuned model), "api" (LLM_PROVIDER) or None (use GENERATE_PROVIDER)."""
+    chosen = (provider or config.GENERATE_PROVIDER).strip().lower()
+    return chosen == "local"
+
+
+def generate(question: str, provider: str | None = None) -> GenerateResult:
     schema = _schema_text()
-    sql = _ask_sql(prompts.GENERATE_TEMPLATE.format(schema=schema, question=question))
+    use_local = _use_local(provider)
+    if use_local:
+        from finetune.common import build_prompt  # the prompt the adapter was trained on
+
+        sql = _ask_sql(build_prompt(schema, question), provider="local")
+    else:
+        sql = _ask_sql(prompts.GENERATE_TEMPLATE.format(schema=schema, question=question))
     result = db.run_select(sql)
     retries = 0
-    while result["error"] and retries < MAX_RETRIES:
+    max_retries = 0 if use_local else MAX_RETRIES  # the tuned model was not trained to fix queries
+    while result["error"] and retries < max_retries:
         retries += 1
         sql = _ask_sql(prompts.FIX_TEMPLATE.format(schema=schema, sql=sql, error=result["error"]))
         result = db.run_select(sql)

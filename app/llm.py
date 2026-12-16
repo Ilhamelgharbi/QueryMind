@@ -1,4 +1,5 @@
 """LLM client behind one function so the provider can be swapped. (Owner: B)"""
+import threading
 from typing import Any
 
 import httpx
@@ -12,9 +13,11 @@ GEMINI_API_URL_TEMPLATE = (
 REQUEST_TIMEOUT_SECONDS = 30.0
 
 
-def complete(prompt: str) -> str:
-    """Send the prompt to the free LLM API and return the text."""
-    provider = config.LLM_PROVIDER.strip().lower()
+def complete(prompt: str, provider: str | None = None) -> str:
+    """Send the prompt to the free LLM API (or the local tuned model) and return the text."""
+    provider = (provider or config.LLM_PROVIDER).strip().lower()
+    if provider == "local":
+        return _complete_local(prompt)
     model = config.MODEL_NAME.strip()
     api_key = config.LLM_API_KEY.strip()
 
@@ -87,3 +90,59 @@ def _complete_gemini(prompt: str, model: str, api_key: str) -> str:
         return data["candidates"][0]["content"]["parts"][0]["text"].strip()
     except (KeyError, IndexError, TypeError) as exc:
         raise RuntimeError(f"Unexpected Gemini API response format: {data}") from exc
+
+
+_local_state = None
+_local_lock = threading.Lock()
+
+
+def _load_local_model():
+    """Load the base model + fine-tuned LoRA adapter once (merged for faster inference)."""
+    if not config.LOCAL_ADAPTER_PATH.is_dir():
+        raise FileNotFoundError(
+            f"Fine-tuned adapter not found at {config.LOCAL_ADAPTER_PATH}. "
+            "Train it with finetune/finetune_spider_colab.ipynb and unzip it there."
+        )
+    try:
+        import torch
+        from peft import PeftModel
+        from transformers import AutoModelForCausalLM, AutoTokenizer
+    except ImportError as exc:
+        raise RuntimeError(
+            "Local model dependencies are missing. Run `pip install -r finetune/requirements.txt`."
+        ) from exc
+
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+    tokenizer = AutoTokenizer.from_pretrained(config.LOCAL_ADAPTER_PATH)
+    if tokenizer.pad_token is None:
+        tokenizer.pad_token = tokenizer.eos_token
+    model = AutoModelForCausalLM.from_pretrained(
+        config.LOCAL_BASE_MODEL,
+        torch_dtype=torch.float16 if device == "cuda" else torch.float32,
+    )
+    model = PeftModel.from_pretrained(model, config.LOCAL_ADAPTER_PATH).merge_and_unload()
+    return torch, tokenizer, model.to(device).eval(), device
+
+
+def _complete_local(prompt: str) -> str:
+    """Generate one SQL statement with the fine-tuned model (prompt must be the training format)."""
+    global _local_state
+    if _local_state is None:
+        with _local_lock:
+            if _local_state is None:
+                _local_state = _load_local_model()
+    torch, tokenizer, model, device = _local_state
+
+    from finetune.common import extract_sql  # same cleanup used when the model was evaluated
+
+    encoded = tokenizer(prompt, return_tensors="pt", add_special_tokens=False).to(device)
+    with torch.inference_mode():
+        output = model.generate(
+            **encoded,
+            max_new_tokens=config.LOCAL_MAX_NEW_TOKENS,
+            do_sample=False,
+            pad_token_id=tokenizer.pad_token_id,
+            eos_token_id=tokenizer.eos_token_id,
+        )
+    text = tokenizer.decode(output[0][encoded["input_ids"].shape[1]:], skip_special_tokens=True)
+    return extract_sql(text)

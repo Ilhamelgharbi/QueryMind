@@ -1,6 +1,16 @@
 .env
-.venv
-.git
-__pycache__
-*.pyc
-.pytest_cache
+.env.*
+.git/
+.venv/
+venv/
+__pycache__/
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+htmlcov/
+.ipynb_checkpoints/
+
+# Downloaded datasets and local model weights are not part of the API image.
+data/spider/
+finetune/data/
+finetune/models/

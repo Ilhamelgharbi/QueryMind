@@ -16,19 +16,20 @@ Bonus: `/generate` self-corrects. If the first SQL fails, the error is sent back
 
 - Free tools only (Groq or Gemini free tier, Colab, SQLite, Streamlit).
 - Simple, clean code with clear separation of concerns.
-- Works end to end by the end of the weekend.
-- CV-ready: measured accuracy, Dockerized API, clean README.
-- Fine-tuning (LoRA) is **optional**. The base version uses a free LLM API.
+- API-backed generation is the default; LoRA fine-tuning is an optional local SQL-generation provider.
+- `/fix` and `/explain` use the configured API provider and require its API key.
+- Docker currently packages the API-backed app, not local model weights or fine-tuning dependencies.
 
 ## 3. Decisions already made
 
 | Topic | Decision |
 |---|---|
 | Demo database | **Chinook (SQLite)**, file at `data/demo.db` |
-| LLM | Free API (Groq or Gemini), behind `llm.complete()` so it can be swapped |
+| LLM | Groq or Gemini API; optional Qwen LoRA adapter for local SQL generation |
 | Backend | FastAPI |
-| Frontend | Streamlit |
-| Evaluation | Execution accuracy on 30 to 50 hand-written Chinook questions |
+| Frontend | Streamlit chat UI |
+| App evaluation | Execution accuracy on 40 hand-written Chinook questions |
+| Fine-tuning evaluation | Base-versus-LoRA execution accuracy on Spider dev and Chinook |
 | Packaging | Docker + docker-compose |
 | Git workflow | Simplified GitFlow: `main`, `develop`, `feature/*` (see `CONTRIBUTING.md`) |
 
@@ -49,12 +50,13 @@ Core engine
   |- models.py   Pydantic contracts (source of truth)
   |- db.py       schema loader + safe read-only executor
   |- prompts.py  prompt templates (schema injected)
-  |- llm.py      LLM client
+  |- llm.py      API client or local LoRA inference
   |- engine.py   generate / fix / explain + retry loop
      |
 SQLite (Chinook)
 
-Evaluation: eval/evaluate.py runs eval_set.json through engine.generate
+App evaluation: eval/evaluate.py runs eval_set.json through engine.generate
+Fine-tuning: finetune/prepare_spider.py -> train.py -> evaluate.py
 ```
 
 ## 5. Contracts
@@ -62,7 +64,7 @@ Evaluation: eval/evaluate.py runs eval_set.json through engine.generate
 ### 5.1 Python interfaces
 
 ```python
-llm.complete(prompt: str) -> str
+llm.complete(prompt: str, provider: str | None = None) -> str
 
 db.get_schema() -> dict[str, list[str]]
     # {"Customer": ["CustomerId", "FirstName", ...], ...}
@@ -70,14 +72,14 @@ db.get_schema() -> dict[str, list[str]]
 db.run_select(sql: str) -> dict
     # {"columns": [...], "rows": [[...]], "error": str | None}
 
-engine.generate(question: str) -> GenerateResult
+engine.generate(question: str, provider: str | None = None) -> GenerateResult
 engine.fix(sql: str, error: str | None) -> FixResult
 engine.explain(sql: str) -> ExplainResult
 ```
 
 `GenerateResult`, `FixResult` and `ExplainResult` are Pydantic models defined in `app/models.py`. That file is the **single source of truth** for every JSON shape in 5.2: the engine returns these models and the API passes them through unchanged. FastAPI's `/docs` then documents the contract automatically.
 
-All settings (DB path, row cap, timeout, max retries, model name) live in `app/config.py`. No magic numbers elsewhere.
+All application settings (DB path, row cap, timeout, retries, provider, base model, adapter path, and generation limit) live in `app/config.py`.
 
 ### 5.2 API (JSON)
 
@@ -94,7 +96,7 @@ All settings (DB path, row cap, timeout, max retries, model name) live in `app/c
 **POST `/generate`**
 ```json
 // request
-{ "question": "Which 5 customers spent the most?" }
+{ "question": "Which 5 customers spent the most?", "provider": "local" }
 // response
 {
   "sql": "SELECT ... LIMIT 5;",
@@ -104,6 +106,7 @@ All settings (DB path, row cap, timeout, max retries, model name) live in `app/c
   "retries": 0
 }
 ```
+`provider` is optional; it can select `local` or `api` for a single request. Without it, `GENERATE_PROVIDER` determines the default.
 
 **POST `/fix`**
 ```json
@@ -148,6 +151,7 @@ A prediction counts as correct if its result set equals the gold result set.
 - Only `SELECT` is allowed. The executor rejects anything else.
 - Results capped at 100 rows, with a query timeout.
 - Max **2** automatic retries in `/generate`.
+- Local generation uses the Spider LoRA adapter; only `/generate` supports the local provider.
 - API key lives in `.env` (never committed). Provide `.env.example`.
 
 ## 6. Repo structure
@@ -164,40 +168,44 @@ querymind/
 |  |- llm.py          # LLM client (B)
 |  |- prompts.py      # prompt templates (B only)
 |- ui/
-|  |- streamlit_app.py  # (C)
+|  |- streamlit_app.py  # chat UI
 |- eval/
-|  |- eval_set.json     # (B)
-|  |- evaluate.py       # (B)
+|  |- eval_set.json     # Chinook app benchmark
+|  |- evaluate.py       # runs app-level evaluation
+|- finetune/
+|  |- common.py
+|  |- prepare_spider.py
+|  |- train.py
+|  |- evaluate.py       # base-versus-adapter benchmark
+|  |- data/             # downloaded/generated locally; git-ignored
+|  |- models/           # local adapters/checkpoints; git-ignored
+|  |- results/          # base.json and tuned.json summaries
 |- data/
 |  |- demo.db           # Chinook
 |- tests/
-|  |- test_db.py        # (A)
-|  |- test_engine.py    # (A)
-|  |- test_api.py       # (C)
+|  |- test_db.py
+|  |- test_engine.py
+|  |- test_api.py
+|  |- test_finetune.py
+|  |- test_local_backend.py
 |- Dockerfile, docker-compose.yml   # (C)
 |- requirements.txt, pyproject.toml, .env.example, .gitignore
 |- DESIGN.md, TASKS.md, CONTRIBUTING.md, README.md
 ```
 
-Rules: one owner per file (the owner edits it, others open a PR or ask). `eval/results.md` is created only once there are real numbers. A `finetune/` folder is created only if fine-tuning is actually started.
+Downloaded datasets and model weights are excluded from Git and Docker build contexts. The saved base/tuned evaluation JSON summaries are retained because the UI and documentation display their metrics.
 
-## 7. Timeline (weekend)
+## 7. Current implementation
 
-| When | Goal |
-|---|---|
-| Sat morning | Repo + branches, contracts agreed, Chinook in `data/`, everyone starts |
-| Sat evening | A + B integrated, `/generate` works end to end |
-| Sun morning | `/fix`, `/explain`, UI connected, evaluation run |
-| Sun afternoon | Docker, README, demo, optional LoRA |
+- V1 API-backed SQL assistant, chat UI, Chinook evaluation, and Docker setup are present.
+- V2 Spider preparation, LoRA training, evaluation, and optional local `/generate` are implemented.
+- Current saved results are in `finetune/results/`; the app-level API evaluation is in `eval/results.md`.
 
-## 8. Priority if time runs short
+## 8. Follow-up priorities
 
-1. `generate` working end to end
-2. Simple UI
-3. `fix` and `explain`
-4. Evaluation score
-5. Docker + README
-6. Fine-tuning (only if everything else is done)
+1. Add an opt-in real-weight model smoke test, separate from fast unit tests.
+2. Measure and improve CPU inference speed while checking evaluation quality.
+3. Decide whether local inference should be supported in Docker.
 
 ## 9. Out of scope
 
