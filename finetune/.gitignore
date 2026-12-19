@@ -1,5 +1,6 @@
-data/
-models/
+models/*
+!models/qwen-spider/
+models/qwen-spider/checkpoints/
 results/*
 !results/base.json
 !results/tuned.json

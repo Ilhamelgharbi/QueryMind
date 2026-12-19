@@ -11,7 +11,7 @@ appear in training, so the dev score measures unseen schemas. Spider's own
 
 ## Easiest: Colab notebook
 
-Open `finetune/finetune_spider_colab.ipynb` in Google Colab (GPU runtime) and upload the project zip when asked. It runs the tests and training/evaluation steps, then exports the adapter. The local model can generate SQL without an API key; Fix and Explain still require one.
+Open `finetune/finetune_spider_colab.ipynb` in Google Colab, select a GPU runtime, and run the cells in order. The notebook clones the `feature/finetune` branch, prepares Spider, trains and evaluates the adapter, then offers a download and optional Google Drive backup. Its optional app section starts FastAPI and Streamlit; configure `LLM_API_KEY` through Colab Secrets for Fix/Explain and API-backed generation. Local fine-tuned generation does not need the key.
 
 ## Steps by hand (run from the repository root)
 
