@@ -61,5 +61,5 @@ Keep actual-weight model smoke tests separate from the default unit suite becaus
 ## Secrets and generated files
 
 - Put credentials in `.env`; never commit it. Keep `.env.example` free of secrets.
-- Do not commit downloaded Spider data, model weights, checkpoints, or local virtual environments.
+-- Do not commit downloaded Spider data, base-model weights, training checkpoints, or local virtual environments. The small LoRA adapter in `finetune/models/qwen-spider/` is the one exception.
 - The baseline and tuned evaluation JSON files are kept because the UI and documentation use their published metrics.
