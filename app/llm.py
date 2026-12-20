@@ -101,7 +101,7 @@ def _load_local_model():
     if not config.LOCAL_ADAPTER_PATH.is_dir():
         raise FileNotFoundError(
             f"Fine-tuned adapter not found at {config.LOCAL_ADAPTER_PATH}. "
-            "            "Train it with the Colab notebook in finetune/ and unzip it there.""
+            "Train it with the Colab notebook in finetune/ and unzip it there."
         )
     try:
         import torch
