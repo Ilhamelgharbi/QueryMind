@@ -9,11 +9,13 @@ subqueries). The model learns general SQL, not one schema. Dev databases never
 appear in training, so the dev score measures unseen schemas. Spider's own
 `chinook_1` is removed from training so the Chinook demo stays unseen too.
 
-## Easiest: Colab notebooks
+## Easiest: the Colab notebook
 
-- `finetune/finetune_spider_colab.ipynb` runs the whole experiment on a Colab GPU: data, baseline, training with validation and early stopping, evaluation, and export of the adapter. Set `SMOKE_TEST = True` first for a quick dry run. If Colab disconnects, set `RESUME = True` and run it again (checkpoints are kept on Google Drive).
-- `finetune/run_app_colab.ipynb` starts the FastAPI backend and the Streamlit UI with the adapter and gives a public link.
+`finetune/querymind_finetune_then_run_colab.ipynb` is the only notebook.
 
+- **Part 1 (sections 1 to 3):** setup, fine-tuning on Spider, evaluation (base model vs tuned model) and download of the adapter.
+- **Part 2 (sections 4 to 6):** starts the FastAPI backend and the Streamlit UI with the adapter and gives a public link. It also works alone, after a restart.
+  
 ## Steps by hand (run from the repository root)
 
 ```bash
