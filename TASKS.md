@@ -15,7 +15,7 @@ Checkboxes describe implementation status on the current branch; merging and rel
 
 - [x] Spider preparation excludes Chinook from training
 - [x] LoRA training pipeline and SQL-only training labels
-- [x] Base-versus-tuned evaluation on Spider dev and Chinook
+- [x] Base-versus-tuned evaluation on Spider dev and Chinook (tuned scores are done; the baseline needs re-measuring with the chat template)
 - [x] Optional local model backend for `/generate`
 - [x] UI model selector and fine-tuning metrics
 - [x] Unit tests for data preparation, prompt formatting, and local routing
