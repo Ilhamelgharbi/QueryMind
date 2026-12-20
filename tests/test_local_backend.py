@@ -62,7 +62,7 @@ def test_complete_routes_local_without_api_key(monkeypatch):
 def test_missing_adapter_gives_clear_error(monkeypatch, tmp_path):
     monkeypatch.setattr(config, "LOCAL_ADAPTER_PATH", tmp_path / "missing")
     monkeypatch.setattr(llm, "_local_state", None)
-    with pytest.raises(FileNotFoundError, match="finetune_spider_colab"):
+    with pytest.raises(FileNotFoundError, match="Colab notebook"):
         llm._complete_local("prompt")
 
 
