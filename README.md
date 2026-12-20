@@ -199,14 +199,16 @@ python eval/evaluate.py --validate-gold      # check gold SQL only, no LLM calls
 
 ### Fine-tuned local model
 
-These are execution accuracy and valid-SQL results from the saved base and LoRA evaluations:
+These are execution accuracy and valid-SQL results from the first fine-tuning run (Qwen2.5-Coder-0.5B-Instruct + LoRA):
 
 | Evaluation set | Base model | LoRA tuned |
 |---|---:|---:|
-| Spider dev execution accuracy | 7/300 (2.3%) | 152/300 (50.7%) |
-| Spider dev valid SQL | 4.0% | 72.0% |
-| Chinook execution accuracy | 0/40 (0%) | 24/40 (60%) |
-| Chinook valid SQL | 0.0% | 70.0% |
+| Spider dev execution accuracy (300 questions) | not valid yet* | 164/300 (54.7%) |
+| Spider dev valid SQL | not valid yet* | 75.0% |
+| Chinook execution accuracy (40 questions) | not valid yet* | 26/40 (65%) |
+| Chinook valid SQL | not valid yet* | 77.5% |
+
+*The first base-model run used a raw prompt and answered with an empty string, so it is not a fair baseline. It will be re-measured with the chat template.
 
 The full per-question reports are in `finetune/results/base.json` and `finetune/results/tuned.json`. See [`finetune/README.md`](finetune/README.md) for the evaluation command and caveats.
 
@@ -252,7 +254,7 @@ QueryMind/
 └── DESIGN.md, TASKS.md, CONTRIBUTING.md, README.md
 ```
 
-Downloaded Spider data and model weights stay local and are git-ignored; the base/tuned evaluation JSON summaries are kept for the UI and documentation. `DESIGN.md` explains the architecture and API contracts.
+Downloaded Spider data, base-model downloads and training checkpoints are git-ignored. The small LoRA adapter (`finetune/models/qwen-spider`) and the base/tuned evaluation JSON summaries are committed, because the app, the UI and the documentation use them. `DESIGN.md` explains the architecture and API contracts.
 
 ---
 
