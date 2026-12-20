@@ -1,5 +1,6 @@
 """Shared helpers for the fine-tuning experiment. No heavy imports here."""
 import json
+import re
 import sqlite3
 import time
 from collections import Counter, defaultdict
@@ -37,12 +38,26 @@ def spider_schema(entry: dict) -> dict[str, list[str]]:
     return tables
 
 
+_FENCE = re.compile(r"```(?:sql)?\s*(.*?)```", re.IGNORECASE | re.DOTALL)
+_STARTS_WITH_SQL = re.compile(r"\s*(select|with)\b", re.IGNORECASE)
+_FIRST_SELECT = re.compile(r"\bselect\b", re.IGNORECASE)
+
+
 def extract_sql(text: str) -> str:
-    """Keep only the first SQL statement of a model answer."""
+    """Keep only the first SQL statement of a model answer.
+
+    Handles plain SQL (the tuned model), ``` fences and chatty answers (the base model).
+    """
     text = text.strip()
-    if text.startswith("```"):
+    fenced = _FENCE.search(text)
+    if fenced:
+        text = fenced.group(1).strip()
+    elif text.startswith("```"):  # unterminated fence
         text = text.split("\n", 1)[1] if "\n" in text else ""
-        text = text.split("```", 1)[0]
+    if not _STARTS_WITH_SQL.match(text):
+        first = _FIRST_SELECT.search(text)
+        if first:
+            text = text[first.start():]
     return text.split(";", 1)[0].strip()
 
 

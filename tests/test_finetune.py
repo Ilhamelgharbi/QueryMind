@@ -79,3 +79,41 @@ def test_execution_accuracy(tmp_path):
     assert summary["correct"] == 1
     assert summary["valid"] == 2
     assert summary["by_group"] == {"g": (1, 3)}
+
+
+# ---- fine-tuning improvements: robust SQL extraction, validation split, fair baseline ----
+from finetune.common import extract_sql as _extract_sql
+from finetune.evaluate import format_prompts, resolve_prompt_format
+from finetune.prepare_spider import split_by_db
+
+
+def test_extract_sql_handles_chatty_base_model_answers():
+    assert _extract_sql("Here is the query:\n```sql\nSELECT name FROM Pet;\n```\nHope it helps!") == "SELECT name FROM Pet"
+    assert _extract_sql("Sure! SELECT count(*) FROM Pet; That counts pets.") == "SELECT count(*) FROM Pet"
+    assert _extract_sql("WITH t AS (SELECT 1) SELECT * FROM t;") == "WITH t AS (SELECT 1) SELECT * FROM t"
+    assert _extract_sql("```sql\nSELECT 1") == "SELECT 1"
+    assert _extract_sql("") == ""
+
+
+def test_split_by_db_holds_out_whole_databases():
+    examples = [{"db_id": f"db{i % 6}", "prompt": "p", "completion": "c"} for i in range(60)]
+    train, validation = split_by_db(examples, 2, seed=1)
+    assert len(train) + len(validation) == 60
+    assert {e["db_id"] for e in train}.isdisjoint({e["db_id"] for e in validation})
+    assert len({e["db_id"] for e in validation}) == 2
+    assert split_by_db(examples, 2, seed=1) == (train, validation)  # repeatable
+    assert split_by_db(examples, 0) == (examples, [])
+
+
+def test_baseline_gets_chat_template_and_adapter_gets_training_format():
+    assert resolve_prompt_format("none", "auto") == "chat"
+    assert resolve_prompt_format("finetune/models/qwen-spider", "auto") == "raw"
+    assert resolve_prompt_format("none", "raw") == "raw"
+
+    class FakeTokenizer:
+        def apply_chat_template(self, messages, tokenize, add_generation_prompt):
+            assert tokenize is False and add_generation_prompt is True
+            return f"<user>{messages[0]['content']}</user><assistant>"
+
+    assert format_prompts(FakeTokenizer(), ["q"], "chat") == ["<user>q</user><assistant>"]
+    assert format_prompts(FakeTokenizer(), ["q"], "raw") == ["q"]

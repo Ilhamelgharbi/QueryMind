@@ -57,6 +57,24 @@ def chinook_cases() -> list[dict]:
     ]
 
 
+def resolve_prompt_format(adapter: str, requested: str) -> str:
+    """auto = the base model gets the chat template it was built for; the tuned adapter gets its training format."""
+    if requested != "auto":
+        return requested
+    return "chat" if adapter.lower() == "none" else "raw"
+
+
+def format_prompts(tokenizer, prompts: list[str], prompt_format: str) -> list[str]:
+    if prompt_format == "raw":
+        return prompts
+    return [
+        tokenizer.apply_chat_template(
+            [{"role": "user", "content": prompt}], tokenize=False, add_generation_prompt=True
+        )
+        for prompt in prompts
+    ]
+
+
 def load_model(base_model: str, adapter: str):
     import torch
     from peft import PeftModel
@@ -75,7 +93,7 @@ def load_model(base_model: str, adapter: str):
     return tokenizer, model.to(device).eval(), device
 
 
-def generate_sql(tokenizer, model, device, prompts: list[str], batch_size: int) -> list[str]:
+def generate_sql(tokenizer, model, device, prompts: list[str], batch_size: int, max_new_tokens: int = 200) -> list[str]:
     import torch
 
     answers = []
@@ -89,7 +107,7 @@ def generate_sql(tokenizer, model, device, prompts: list[str], batch_size: int) 
         with torch.inference_mode():
             output = model.generate(
                 **encoded,
-                max_new_tokens=200,
+                max_new_tokens=max_new_tokens,
                 do_sample=False,
                 pad_token_id=tokenizer.pad_token_id,
                 eos_token_id=tokenizer.eos_token_id,
@@ -111,6 +129,10 @@ def main() -> None:
     parser.add_argument("--target", choices=["spider-dev", "chinook", "both"], default="both")
     parser.add_argument("--max-dev", type=int, default=0, help="0 = all dev questions")
     parser.add_argument("--batch-size", type=int, default=8)
+    parser.add_argument(
+        "--prompt-format", choices=["auto", "raw", "chat"], default="auto",
+        help="auto: chat template for the base model, training format for an adapter",
+    )
     parser.add_argument("--save", type=Path, help="write the full results (with predictions) as JSON")
     args = parser.parse_args()
     if args.target in ("spider-dev", "both") and not args.spider_dir:
@@ -118,13 +140,27 @@ def main() -> None:
 
     tokenizer, model, device = load_model(args.base_model, args.adapter)
     label = "base model" if args.adapter.lower() == "none" else f"adapter {args.adapter}"
-    results = {}
+    prompt_format = resolve_prompt_format(args.adapter, args.prompt_format)
+    max_new_tokens = 400 if prompt_format == "chat" else 200
+    print(f"Prompt format: {prompt_format}")
+    results = {
+        "_meta": {
+            "adapter": args.adapter,
+            "base_model": args.base_model,
+            "prompt_format": prompt_format,
+            "max_dev": args.max_dev,
+        }
+    }
     for name in ("spider-dev", "chinook"):
         if args.target not in (name, "both"):
             continue
         cases = spider_dev_cases(args.spider_dir, args.max_dev) if name == "spider-dev" else chinook_cases()
         print(f"[{name}] generating SQL for {len(cases)} questions ({label})")
-        predictions = generate_sql(tokenizer, model, device, [case["prompt"] for case in cases], args.batch_size)
+        predictions = generate_sql(
+            tokenizer, model, device,
+            format_prompts(tokenizer, [case["prompt"] for case in cases], prompt_format),
+            args.batch_size, max_new_tokens,
+        )
         summary = evaluate_cases(cases, predictions)
         results[name] = summary
         print(

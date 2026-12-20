@@ -9,9 +9,10 @@ subqueries). The model learns general SQL, not one schema. Dev databases never
 appear in training, so the dev score measures unseen schemas. Spider's own
 `chinook_1` is removed from training so the Chinook demo stays unseen too.
 
-## Easiest: Colab notebook
+## Easiest: Colab notebooks
 
-Open `finetune/finetune_spider_colab.ipynb` in Google Colab (GPU runtime) and upload the project zip when asked. It runs the tests and training/evaluation steps, then exports the adapter. The local model can generate SQL without an API key; Fix and Explain still require one.
+- `finetune/finetune_spider_colab.ipynb` runs the whole experiment on a Colab GPU: data, baseline, training with validation and early stopping, evaluation, and export of the adapter. Set `SMOKE_TEST = True` first for a quick dry run. If Colab disconnects, set `RESUME = True` and run it again (checkpoints are kept on Google Drive).
+- `finetune/run_app_colab.ipynb` starts the FastAPI backend and the Streamlit UI with the adapter and gives a public link.
 
 ## Steps by hand (run from the repository root)
 
@@ -20,18 +21,23 @@ python -m pip install -r finetune/requirements.txt
 
 # 1. Download Spider from https://yale-lily.github.io/spider and unzip it so that
 #    data/spider/ contains tables.json, train_spider.json, dev.json, database/
-python -m finetune.prepare_spider --spider-dir data/spider
+#    --val-dbs 10 holds out 10 whole databases for validation (early stopping)
+python -m finetune.prepare_spider --spider-dir data/spider --val-dbs 10
 
-# 2. Train a LoRA adapter (use a GPU, e.g. free Colab; CPU smoke test: --max-examples 200 --epochs 1)
-python -m finetune.train --epochs 2
-
-# 3. Compare base vs tuned (execution accuracy)
+# 2. Baseline: the base model gets its chat template (a fair "before" score)
 python -m finetune.evaluate --adapter none --spider-dir data/spider --save finetune/results/base.json
+
+# 3. Train a LoRA adapter (use a GPU, e.g. free Colab; CPU smoke test: --max-examples 200 --epochs 1)
+#    Validation, early stopping, best checkpoint, seed. Add --resume to continue after an interruption.
+python -m finetune.train --epochs 3 --seed 42
+
+# 4. Score the tuned model
 python -m finetune.evaluate --adapter finetune/models/qwen-spider --spider-dir data/spider --save finetune/results/tuned.json
 ```
 
-Step 3 reports the Spider dev score (unseen schemas) and, with `--target both`
+Step 4 reports the Spider dev score (unseen schemas) and, with `--target both`
 (default), the 40 Chinook questions. Use `--max-dev 200` for a quick run.
+Training also writes `run_info.json` and `training_log.json` next to the adapter.
 
 ## Saved evaluation results
 
@@ -40,7 +46,7 @@ Step 3 reports the Spider dev score (unseen schemas) and, with `--target both`
 | Base | 7/300 (2.3%) / 4.0% | 0/40 (0%) / 0.0% |
 | LoRA tuned | 152/300 (50.7%) / 72.0% | 24/40 (60%) / 70.0% |
 
-These are the saved results in `results/base.json` and `results/tuned.json`. They are execution-accuracy measurements, not exact SQL-string matches.
+These are the saved results in `results/base.json` and `results/tuned.json`. **The Base row was measured before the baseline fix** (the raw prompt made the chat model answer with an empty string), so it is not a valid comparison. Re-run step 2 above with the current `evaluate.py` to get a valid baseline. They are execution-accuracy measurements, not exact SQL-string matches.
 
 ## Design choices
 
@@ -48,6 +54,8 @@ These are the saved results in `results/base.json` and `results/tuned.json`. The
 - Loss is computed on the SQL only, not on the prompt.
 - The schema is written as `Table(col, col)` per line, the same format `app/engine.py` builds, so training and the app match.
 - The training prompt lives in `finetune/common.py`, separate from `app/prompts.py`.
+- The tuned model is evaluated with the format it was trained on; the base model with its chat template, and SQL is extracted from fenced or chatty answers.
+- Validation uses whole held-out databases, so validation loss measures generalization to new schemas. Spider dev and Chinook are used only for the final report.
 - Metric: execution accuracy (same rows as the gold SQL, order ignored), not string match.
 - CPU inference is noticeably slower than API inference; use a CUDA-capable GPU for training and faster local generation where available.
 
@@ -66,6 +74,6 @@ To use the API model for SQL generation, remove `GENERATE_PROVIDER` from `.env` 
 
 ## Getting the model somewhere else
 
-- **Hugging Face:** the notebook can upload the adapter (`HF_REPO`). Later: `huggingface-cli download USER/REPO --local-dir finetune/models/qwen-spider`.
-- **Google Drive / folder link:** download the folder and place its files in `finetune/models/qwen-spider/`.
-- **Offline:** set `INCLUDE_BASE_MODEL = True` in the export cell; the zip then carries the base model and `LOCAL_BASE_MODEL` points to it.
+- **Hugging Face:** upload the folder with `huggingface-cli upload USER/REPO finetune/models/qwen-spider .`, and later download it with `huggingface-cli download USER/REPO --local-dir finetune/models/qwen-spider`.
+- **Google Drive / folder link:** the fine-tuning notebook saves the adapter under `MyDrive/querymind/export/qwen-spider`; copy its files to `finetune/models/qwen-spider/`.
+- **Offline:** download `Qwen/Qwen2.5-Coder-0.5B-Instruct` into a folder and point `LOCAL_BASE_MODEL` to it.
