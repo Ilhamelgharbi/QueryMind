@@ -39,8 +39,8 @@ st.markdown(
     <style>
     .stApp {
         background:
-            radial-gradient(ellipse at top right, rgba(75, 120, 195, 0.16), transparent 34%),
-            #edf2f8;
+            radial-gradient(ellipse at top right, rgba(75, 120, 195, 0.22), transparent 34%),
+            #e4ebf4;
         color: #1e2d42;
     }
     .block-container {
@@ -102,10 +102,17 @@ st.markdown(
         color: #f3f6fb !important;
         font-weight: 650;
     }
+    .qm-model-label {
+        margin: 0.75rem 0 0.35rem;
+        color: #f3f6fb;
+        font-size: 0.9rem;
+        font-weight: 700;
+    }
     [data-testid="stSidebar"] [data-testid="stSelectbox"] [data-baseweb="select"] > div {
-        border: 1px solid #c5d5e8;
+        min-height: 2.8rem;
+        border: 2px solid #a9bfd9;
         border-radius: 9px;
-        background: #ffffff;
+        background: #f8fafc;
     }
     [data-testid="stSidebar"] [data-testid="stSelectbox"] [data-baseweb="select"] * {
         color: #183451 !important;
@@ -114,29 +121,29 @@ st.markdown(
     [data-testid="stCaptionContainer"] { color: #52637a; }
     [data-testid="stChatMessage"] {
         background: #ffffff;
-        border: 1px solid #d6e0ed;
-        border-left: 4px solid #5b82b7;
+        border: 2px solid #9aacc3 !important;
+        border-left: 6px solid #315f96 !important;
         border-radius: 15px;
         padding: 0.9rem 1.1rem;
         margin: 0.65rem 0;
-        box-shadow: 0 5px 16px rgba(23, 43, 77, 0.07);
+        box-shadow: 0 6px 18px rgba(23, 43, 77, 0.1);
     }
     [data-testid="stChatMessage"]:has([data-testid="chatAvatarIcon-user"]) {
-        background: #e8f0fb;
-        border-color: #c5d6ec;
-        border-left-color: #2457a6;
+        background: #dce8f7 !important;
+        border-color: #8099b8 !important;
+        border-left-color: #1e4f89 !important;
     }
     [data-testid="stChatInput"] {
         background: #ffffff;
-        border: 1px solid #b8c9df;
+        border: 2px solid #8da3bf;
         border-radius: 15px;
-        box-shadow: 0 8px 26px rgba(23, 43, 77, 0.1);
+        box-shadow: 0 8px 26px rgba(23, 43, 77, 0.13);
     }
     [data-testid="stChatInput"] textarea {
         color: #172b4d;
     }
     [data-testid="stChatInput"]:focus-within {
-        border-color: #4779c7;
+        border-color: #2457a6;
         box-shadow: 0 0 0 2px rgba(71, 121, 199, 0.2);
     }
     [data-testid="stExpander"] {
@@ -463,7 +470,16 @@ with st.sidebar:
         (index for index, label in enumerate(labels) if provider_options[label] == default_provider),
         0,
     )
-    selected = st.selectbox("SQL generation model", labels, index=default_index)
+    st.markdown(
+        '<div class="qm-model-label">SQL generation model</div>',
+        unsafe_allow_html=True,
+    )
+    selected = st.selectbox(
+        "SQL generation model",
+        labels,
+        index=default_index,
+        label_visibility="collapsed",
+    )
     PROVIDER = provider_options[selected]
     if not INFO.get("api_key_configured"):
         st.caption("Fix and Explain need an API key in `.env`.")
