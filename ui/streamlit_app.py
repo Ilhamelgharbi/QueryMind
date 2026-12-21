@@ -98,6 +98,15 @@ st.markdown(
         color: #183451 !important;
     }
     [data-testid="stSidebar"] [data-testid="stSelectbox"] label,
+    [data-testid="stSidebar"] [data-testid="stSelectbox"] label * {
+        color: #f3f6fb !important;
+        font-weight: 650;
+    }
+    [data-testid="stSidebar"] [data-testid="stSelectbox"] [data-baseweb="select"] > div {
+        border: 1px solid #c5d5e8;
+        border-radius: 9px;
+        background: #ffffff;
+    }
     [data-testid="stSidebar"] [data-testid="stSelectbox"] [data-baseweb="select"] * {
         color: #183451 !important;
     }
@@ -105,23 +114,31 @@ st.markdown(
     [data-testid="stCaptionContainer"] { color: #52637a; }
     [data-testid="stChatMessage"] {
         background: #ffffff;
-        border: 1px solid #e1e8f0;
-        border-radius: 16px;
-        padding: 0.8rem 1.05rem;
-        margin: 0.55rem 0;
-        box-shadow: 0 4px 14px rgba(23, 43, 77, 0.04);
+        border: 1px solid #d6e0ed;
+        border-left: 4px solid #5b82b7;
+        border-radius: 15px;
+        padding: 0.9rem 1.1rem;
+        margin: 0.65rem 0;
+        box-shadow: 0 5px 16px rgba(23, 43, 77, 0.07);
     }
     [data-testid="stChatMessage"]:has([data-testid="chatAvatarIcon-user"]) {
-        background: #eff6ff;
-        border-color: #cfe0fb;
+        background: #e8f0fb;
+        border-color: #c5d6ec;
+        border-left-color: #2457a6;
     }
     [data-testid="stChatInput"] {
         background: #ffffff;
-        border: 1px solid #dbe4ef;
-        border-radius: 14px;
-        box-shadow: 0 8px 26px rgba(23, 43, 77, 0.07);
+        border: 1px solid #b8c9df;
+        border-radius: 15px;
+        box-shadow: 0 8px 26px rgba(23, 43, 77, 0.1);
     }
-    [data-testid="stChatInput"] textarea { color: #172b4d; }
+    [data-testid="stChatInput"] textarea {
+        color: #172b4d;
+    }
+    [data-testid="stChatInput"]:focus-within {
+        border-color: #4779c7;
+        box-shadow: 0 0 0 2px rgba(71, 121, 199, 0.2);
+    }
     [data-testid="stExpander"] {
         background: #ffffff;
         border: 1px solid #dfe6ef;
@@ -153,6 +170,20 @@ st.markdown(
         text-align: left;
         white-space: normal;
         transition: background 150ms ease, border-color 150ms ease, color 150ms ease;
+    }
+    [data-testid="stSidebar"] div[data-testid="stButton"] > button {
+        background: #f4f7fb;
+        border-color: #c5d5e8;
+        color: #183451 !important;
+        font-weight: 700;
+    }
+    [data-testid="stSidebar"] div[data-testid="stButton"] > button * {
+        color: #183451 !important;
+    }
+    [data-testid="stSidebar"] div[data-testid="stButton"] > button:hover {
+        background: #dce8f6;
+        border-color: #9fb8d6;
+        color: #172b46 !important;
     }
     div[data-testid="stButton"] > button:hover {
         background: #f8faff;
