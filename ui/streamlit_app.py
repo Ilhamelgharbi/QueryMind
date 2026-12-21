@@ -53,6 +53,54 @@ st.markdown(
     }
     [data-testid="stSidebar"] > div:first-child { padding-top: 1.6rem; }
     [data-testid="stSidebar"] * { color: #f3f6fb; }
+    [data-testid="stSidebar"] h1,
+    [data-testid="stSidebar"] h2,
+    [data-testid="stSidebar"] h3 {
+        color: #ffffff !important;
+        font-weight: 700;
+    }
+    [data-testid="stSidebar"] [data-testid="stExpander"] {
+        margin-bottom: 0.55rem;
+        border: 1px solid #cbd8e8;
+        border-radius: 12px;
+        background: #f4f7fb;
+    }
+    [data-testid="stSidebar"] [data-testid="stExpander"] summary {
+        min-height: 2.8rem;
+        color: #183451 !important;
+        font-weight: 750;
+    }
+    [data-testid="stSidebar"] [data-testid="stExpander"] summary * {
+        color: #183451 !important;
+    }
+    [data-testid="stSidebar"] [data-testid="stExpander"] [data-testid="stExpanderDetails"] {
+        border-top: 1px solid #dce5ef;
+        background: #ffffff;
+        color: #26364d !important;
+    }
+    [data-testid="stSidebar"] [data-testid="stExpander"] [data-testid="stExpanderDetails"] * {
+        color: #26364d !important;
+    }
+    [data-testid="stSidebar"] [data-testid="stMetric"] {
+        border: 1px solid #d7e1ed;
+        border-radius: 10px;
+        background: #ffffff;
+    }
+    [data-testid="stSidebar"] [data-testid="stMetric"] * {
+        color: #183451 !important;
+    }
+    [data-testid="stSidebar"] [data-testid="stAlert"] {
+        border-radius: 10px;
+        background: #eef4fb;
+        color: #183451 !important;
+    }
+    [data-testid="stSidebar"] [data-testid="stAlert"] * {
+        color: #183451 !important;
+    }
+    [data-testid="stSidebar"] [data-testid="stSelectbox"] label,
+    [data-testid="stSidebar"] [data-testid="stSelectbox"] [data-baseweb="select"] * {
+        color: #183451 !important;
+    }
     h1 { color: #172b4d; font-weight: 720; letter-spacing: -0.035em; }
     [data-testid="stCaptionContainer"] { color: #52637a; }
     [data-testid="stChatMessage"] {
@@ -90,11 +138,6 @@ st.markdown(
         border: 1px solid #e1e8f0;
         border-radius: 12px;
         overflow: hidden;
-    }
-    div[data-testid="stSelectbox"] [data-baseweb="select"] > div {
-        background: #ffffff;
-        border-color: #d3deeb;
-        border-radius: 10px;
     }
     div[data-testid="stSelectbox"] [data-baseweb="select"] > div {
         background: #ffffff;
