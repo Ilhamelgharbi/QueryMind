@@ -33,17 +33,26 @@ def stretch_args(widget) -> dict:
 BUTTON_STRETCH = stretch_args(st.button)
 DATAFRAME_STRETCH = stretch_args(st.dataframe)
 
-st.set_page_config(page_title="QueryMind", page_icon="🧠", layout="centered")
+st.set_page_config(page_title="QueryMind", page_icon="🧠", layout="wide")
 st.markdown(
     """
     <style>
-    .stApp { background: #f5f7fb; color: #1e293b; }
-    .block-container { max-width: 900px; padding: 2rem 1.5rem 6rem; }
+    .stApp {
+        background:
+            radial-gradient(ellipse at top right, rgba(75, 120, 195, 0.16), transparent 34%),
+            #edf2f8;
+        color: #1e2d42;
+    }
+    .block-container {
+        max-width: 1240px;
+        padding: 1.5rem 1.5rem 4rem;
+    }
     [data-testid="stSidebar"] {
-        background: #f0f3f8;
-        border-right: 1px solid #dfe6ef;
+        background: linear-gradient(180deg, #172b46 0%, #203958 100%);
+        border-right: 1px solid #284462;
     }
     [data-testid="stSidebar"] > div:first-child { padding-top: 1.6rem; }
+    [data-testid="stSidebar"] * { color: #f3f6fb; }
     h1 { color: #172b4d; font-weight: 720; letter-spacing: -0.035em; }
     [data-testid="stCaptionContainer"] { color: #52637a; }
     [data-testid="stChatMessage"] {
@@ -81,6 +90,11 @@ st.markdown(
         border: 1px solid #e1e8f0;
         border-radius: 12px;
         overflow: hidden;
+    }
+    div[data-testid="stSelectbox"] [data-baseweb="select"] > div {
+        background: #ffffff;
+        border-color: #d3deeb;
+        border-radius: 10px;
     }
     div[data-testid="stSelectbox"] [data-baseweb="select"] > div {
         background: #ffffff;
