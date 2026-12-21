@@ -13,6 +13,6 @@ htmlcov/
 .ruff_cache/
 .ipynb_checkpoints/
 .streamlit/secrets.toml
-
+*.txt
 # Downloaded benchmark data; keep data/demo.db tracked.
 data/spider/
