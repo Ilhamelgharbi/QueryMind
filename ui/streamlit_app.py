@@ -34,184 +34,199 @@ BUTTON_STRETCH = stretch_args(st.button)
 DATAFRAME_STRETCH = stretch_args(st.dataframe)
 
 st.set_page_config(page_title="QueryMind", page_icon="🧠", layout="wide")
+
+# --------------------------------------------------------------------------
+# Style : thème bleu, contraste élevé.
+# Règle d'or : chaque fond a une couleur de texte explicite (jamais héritée).
+# --------------------------------------------------------------------------
 st.markdown(
     """
     <style>
-    .stApp {
-        background:
-            radial-gradient(ellipse at top right, rgba(75, 120, 195, 0.22), transparent 34%),
-            #e4ebf4;
-        color: #1e2d42;
+    :root {
+        --navy-900: #0f2038;
+        --navy-800: #16304f;
+        --navy-700: #1e3f66;
+        --blue-600: #1d4ed8;
+        --blue-700: #1e40af;
+        --blue-100: #dbeafe;
+        --blue-50:  #eff6ff;
+        --page-bg:  #f3f6fb;
+        --card-bg:  #ffffff;
+        --border:   #c9d6e8;
+        --text:     #1b2a41;
+        --text-soft:#475569;
+        --on-dark:  #f1f5f9;
     }
-    .block-container {
-        max-width: 1240px;
-        padding: 1.5rem 1.5rem 4rem;
-    }
-    [data-testid="stSidebar"] {
-        background: linear-gradient(180deg, #172b46 0%, #203958 100%);
-        border-right: 1px solid #284462;
-    }
-    [data-testid="stSidebar"] > div:first-child { padding-top: 1.6rem; }
-    [data-testid="stSidebar"] * { color: #f3f6fb; }
-    [data-testid="stSidebar"] h1,
-    [data-testid="stSidebar"] h2,
-    [data-testid="stSidebar"] h3 {
-        color: #ffffff !important;
-        font-weight: 700;
-    }
-    [data-testid="stSidebar"] [data-testid="stExpander"] {
-        margin-bottom: 0.55rem;
-        border: 1px solid #cbd8e8;
-        border-radius: 12px;
-        background: #f4f7fb;
-    }
-    [data-testid="stSidebar"] [data-testid="stExpander"] summary {
-        min-height: 2.8rem;
-        color: #183451 !important;
-        font-weight: 750;
-    }
-    [data-testid="stSidebar"] [data-testid="stExpander"] summary * {
-        color: #183451 !important;
-    }
-    [data-testid="stSidebar"] [data-testid="stExpander"] [data-testid="stExpanderDetails"] {
-        border-top: 1px solid #dce5ef;
-        background: #ffffff;
-        color: #26364d !important;
-    }
-    [data-testid="stSidebar"] [data-testid="stExpander"] [data-testid="stExpanderDetails"] * {
-        color: #26364d !important;
-    }
-    [data-testid="stSidebar"] [data-testid="stMetric"] {
-        border: 1px solid #d7e1ed;
-        border-radius: 10px;
-        background: #ffffff;
-    }
-    [data-testid="stSidebar"] [data-testid="stMetric"] * {
-        color: #183451 !important;
-    }
-    [data-testid="stSidebar"] [data-testid="stAlert"] {
-        border-radius: 10px;
-        background: #eef4fb;
-        color: #183451 !important;
-    }
-    [data-testid="stSidebar"] [data-testid="stAlert"] * {
-        color: #183451 !important;
-    }
-    [data-testid="stSidebar"] [data-testid="stSelectbox"] label,
-    [data-testid="stSidebar"] [data-testid="stSelectbox"] label * {
-        color: #f3f6fb !important;
-        font-weight: 650;
-    }
-    .qm-model-label {
-        margin: 0.75rem 0 0.35rem;
-        color: #f3f6fb;
-        font-size: 0.9rem;
-        font-weight: 700;
-    }
-    [data-testid="stSidebar"] [data-testid="stSelectbox"] [data-baseweb="select"] > div {
-        min-height: 2.8rem;
-        border: 2px solid #a9bfd9;
-        border-radius: 9px;
-        background: #f8fafc;
-    }
-    [data-testid="stSidebar"] [data-testid="stSelectbox"] [data-baseweb="select"] * {
-        color: #183451 !important;
-    }
-    h1 { color: #172b4d; font-weight: 720; letter-spacing: -0.035em; }
-    [data-testid="stCaptionContainer"] { color: #52637a; }
+
+    /* ---------- Page ---------- */
+    .stApp { background: var(--page-bg); color: var(--text); }
+    .block-container { max-width: 1200px; padding: 2rem 1.5rem 5rem; }
+    header[data-testid="stHeader"] { background: transparent; }
+
+    .stApp h1, .stApp h2, .stApp h3, .stApp h4 { color: var(--navy-900); }
+    .stApp h1 { font-weight: 750; letter-spacing: -0.02em; }
+    .main p, .main li, .main span, .main label { color: var(--text); }
+    [data-testid="stCaptionContainer"],
+    [data-testid="stCaptionContainer"] * { color: var(--text-soft) !important; }
+
+    /* ---------- Messages du chat ---------- */
     [data-testid="stChatMessage"] {
-        background: #ffffff;
-        border: 2px solid #9aacc3 !important;
-        border-left: 6px solid #315f96 !important;
-        border-radius: 15px;
-        padding: 0.9rem 1.1rem;
-        margin: 0.65rem 0;
-        box-shadow: 0 6px 18px rgba(23, 43, 77, 0.1);
+        background: var(--card-bg);
+        border: 1px solid var(--border);
+        border-left: 5px solid var(--blue-600);
+        border-radius: 12px;
+        padding: 1rem 1.2rem;
+        margin: 0.6rem 0;
+        box-shadow: 0 2px 8px rgba(15, 32, 56, 0.06);
     }
     [data-testid="stChatMessage"]:has([data-testid="chatAvatarIcon-user"]) {
-        background: #dce8f7 !important;
-        border-color: #8099b8 !important;
-        border-left-color: #1e4f89 !important;
+        background: var(--blue-50);
+        border-left-color: var(--navy-700);
     }
+    [data-testid="stChatMessage"] p,
+    [data-testid="stChatMessage"] li,
+    [data-testid="stChatMessage"] strong,
+    [data-testid="stChatMessage"] span { color: var(--text); }
+
+    /* ---------- Blocs de code SQL ---------- */
+    [data-testid="stCode"], [data-testid="stCode"] pre, .stCodeBlock pre {
+        background: #0f2038 !important;
+        border-radius: 10px;
+    }
+    [data-testid="stCode"] code, .stCodeBlock code,
+    [data-testid="stCode"] code span, .stCodeBlock code span {
+        color: #e2e8f0 !important;
+        font-size: 0.92rem;
+    }
+
+    /* ---------- Zone de saisie ---------- */
+    [data-testid="stBottom"] > div { background: var(--page-bg); }
     [data-testid="stChatInput"] {
         background: #ffffff;
-        border: 2px solid #8da3bf;
-        border-radius: 15px;
-        box-shadow: 0 8px 26px rgba(23, 43, 77, 0.13);
-    }
-    [data-testid="stChatInput"] textarea {
-        color: #172b4d;
+        border: 2px solid #94a9c6;
+        border-radius: 12px;
     }
     [data-testid="stChatInput"]:focus-within {
-        border-color: #2457a6;
-        box-shadow: 0 0 0 2px rgba(71, 121, 199, 0.2);
+        border-color: var(--blue-600);
+        box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.18);
     }
-    [data-testid="stExpander"] {
+    [data-testid="stChatInput"] textarea {
+        background: #ffffff !important;
+        color: var(--text) !important;
+        -webkit-text-fill-color: var(--text) !important;
+    }
+    [data-testid="stChatInput"] textarea::placeholder {
+        color: #64748b !important;
+        -webkit-text-fill-color: #64748b !important;
+        opacity: 1;
+    }
+
+    /* ---------- Boutons ---------- */
+    div[data-testid="stButton"] > button,
+    div[data-testid="stDownloadButton"] > button {
         background: #ffffff;
-        border: 1px solid #dfe6ef;
-        border-radius: 12px;
-        margin-bottom: 0.45rem;
-    }
-    [data-testid="stMetric"] {
-        background: #ffffff;
-        border: 1px solid #e1e8f0;
-        border-radius: 12px;
-        padding: 0.65rem 0.8rem;
-    }
-    [data-testid="stDataFrame"] {
-        border: 1px solid #e1e8f0;
-        border-radius: 12px;
-        overflow: hidden;
-    }
-    div[data-testid="stSelectbox"] [data-baseweb="select"] > div {
-        background: #ffffff;
-        border-color: #d3deeb;
+        border: 1px solid #94a9c6;
         border-radius: 10px;
-    }
-    div[data-testid="stButton"] > button {
-        background: #ffffff;
-        border: 1px solid #d7e0eb;
-        border-radius: 10px;
-        color: #26364d;
-        min-height: 2.65rem;
+        color: var(--navy-900) !important;
+        font-weight: 600;
+        min-height: 2.7rem;
         text-align: left;
         white-space: normal;
-        transition: background 150ms ease, border-color 150ms ease, color 150ms ease;
     }
-    [data-testid="stSidebar"] div[data-testid="stButton"] > button {
-        background: #f4f7fb;
-        border-color: #c5d5e8;
-        color: #183451 !important;
-        font-weight: 700;
-    }
-    [data-testid="stSidebar"] div[data-testid="stButton"] > button * {
-        color: #183451 !important;
-    }
-    [data-testid="stSidebar"] div[data-testid="stButton"] > button:hover {
-        background: #dce8f6;
-        border-color: #9fb8d6;
-        color: #172b46 !important;
-    }
-    div[data-testid="stButton"] > button:hover {
-        background: #f8faff;
-        border-color: #9fb3cc;
-        color: #172b4d;
+    div[data-testid="stButton"] > button p,
+    div[data-testid="stDownloadButton"] > button p { color: var(--navy-900) !important; }
+    div[data-testid="stButton"] > button:hover,
+    div[data-testid="stDownloadButton"] > button:hover {
+        background: var(--blue-100);
+        border-color: var(--blue-600);
     }
     div[data-testid="stButton"] > button:focus-visible {
-        outline: 3px solid #76a9fa;
+        outline: 3px solid #60a5fa;
         outline-offset: 2px;
     }
-    div[data-testid="stButton"] > button[kind="primary"] {
-        background: #2457a6;
-        border-color: #2457a6;
-        color: #ffffff;
+
+    /* ---------- Tableaux, métriques, alertes (zone principale) ---------- */
+    [data-testid="stDataFrame"] {
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        overflow: hidden;
+        background: #ffffff;
+    }
+    [data-testid="stAlert"] { border-radius: 10px; }
+    [data-testid="stAlert"] p, [data-testid="stAlert"] span,
+    [data-testid="stAlert"] div { color: var(--text) !important; }
+
+    /* ---------- Sidebar (fond bleu marine) ---------- */
+    [data-testid="stSidebar"] {
+        background: linear-gradient(180deg, var(--navy-900) 0%, var(--navy-800) 100%);
+        border-right: 1px solid #0b1728;
+    }
+    [data-testid="stSidebar"] > div:first-child { padding-top: 1.5rem; }
+    [data-testid="stSidebar"] h1, [data-testid="stSidebar"] h2,
+    [data-testid="stSidebar"] h3, [data-testid="stSidebar"] p,
+    [data-testid="stSidebar"] li, [data-testid="stSidebar"] label,
+    [data-testid="stSidebar"] strong { color: var(--on-dark) !important; }
+    [data-testid="stSidebar"] [data-testid="stCaptionContainer"],
+    [data-testid="stSidebar"] [data-testid="stCaptionContainer"] * {
+        color: #cbd5e1 !important;
+    }
+
+    /* Expanders */
+    [data-testid="stSidebar"] [data-testid="stExpander"] {
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        border-radius: 10px;
+    }
+    [data-testid="stSidebar"] [data-testid="stExpander"] summary,
+    [data-testid="stSidebar"] [data-testid="stExpander"] summary * {
+        color: var(--on-dark) !important;
         font-weight: 650;
     }
-    div[data-testid="stButton"] > button[kind="primary"]:hover {
-        background: #1e4585;
-        border-color: #1e4585;
-        color: #ffffff;
+
+    /* Métriques */
+    [data-testid="stSidebar"] [data-testid="stMetric"] {
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 10px;
+        padding: 0.6rem 0.8rem;
     }
+    [data-testid="stSidebar"] [data-testid="stMetricLabel"] *,
+    [data-testid="stSidebar"] [data-testid="stMetricValue"] * { color: #ffffff !important; }
+
+    /* Alertes (succès / erreur / info) : fond clair + texte foncé */
+    [data-testid="stSidebar"] [data-testid="stAlert"] { background: #eaf1fb; }
+    [data-testid="stSidebar"] [data-testid="stAlert"] *,
+    [data-testid="stSidebar"] [data-testid="stAlert"] p { color: #0f2038 !important; }
+
+    /* Selectbox : champ blanc, texte foncé */
+    [data-testid="stSidebar"] [data-baseweb="select"] > div {
+        background: #ffffff;
+        border: 2px solid #94a9c6;
+        border-radius: 10px;
+        min-height: 2.7rem;
+    }
+    [data-testid="stSidebar"] [data-baseweb="select"] *,
+    [data-testid="stSidebar"] [data-baseweb="select"] svg {
+        color: var(--navy-900) !important;
+        fill: var(--navy-900) !important;
+    }
+    /* Liste déroulante (rendue hors de la sidebar) */
+    [data-baseweb="popover"] ul, [data-baseweb="popover"] li,
+    [data-baseweb="menu"], [data-baseweb="menu"] li {
+        background: #ffffff !important;
+        color: var(--navy-900) !important;
+    }
+    [data-baseweb="popover"] li:hover { background: var(--blue-100) !important; }
+
+    /* Boutons dans la sidebar */
+    [data-testid="stSidebar"] div[data-testid="stButton"] > button {
+        background: #ffffff;
+        border-color: #94a9c6;
+    }
+    [data-testid="stSidebar"] div[data-testid="stButton"] > button:hover {
+        background: var(--blue-100);
+    }
+
     @media (max-width: 640px) {
         .block-container { padding: 1.25rem 0.8rem 5rem; }
     }
@@ -450,7 +465,7 @@ if "queued" not in st.session_state:
     st.session_state.queued = None
 
 with st.sidebar:
-    st.markdown("## QueryMind")
+    st.markdown("## 🧠 QueryMind")
     if INFO.get("error"):
         st.error("API not reachable")
         st.caption(INFO["error"])
@@ -467,13 +482,10 @@ with st.sidebar:
     labels = list(provider_options)
     default_provider = INFO.get("generate_default", "api")
     default_index = next(
-        (index for index, label in enumerate(labels) if provider_options[label] == default_provider),
+        (i for i, label in enumerate(labels) if provider_options[label] == default_provider),
         0,
     )
-    st.markdown(
-        '<div class="qm-model-label">SQL generation model</div>',
-        unsafe_allow_html=True,
-    )
+    st.markdown("**SQL generation model**")
     selected = st.selectbox(
         "SQL generation model",
         labels,
